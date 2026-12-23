@@ -62,7 +62,7 @@ async function home() {
   discover.hidden = false; room.hidden = true; list.textContent = "Loading…";
   try {
     const all = await db("ex") || {};
-    list.textContent = Object.keys(all).length ? "" : "Wala pang exchange. Gawa ka sa baba.";
+    list.textContent = Object.keys(all).length ? "" : "No exchange lists yet. Make one beloww.";
     for (const [id, x] of Object.entries(all)) {
       const b = document.createElement("button");
       b.className = "plain"; b.textContent = x.title; b.onclick = () => open_(id);
@@ -113,10 +113,10 @@ sock.onclick = async () => {
     const a = await db("ex/" + cur + "/draw");
     if (!a) return msg.textContent = "Not yet randomized. Wait for the organizer.";
     const i = a.findIndex(x => idOf(x) === idOf(me));
-    if (i < 0) return msg.textContent = "Wala ang name mo sa list. Tell the organizer.";
+    if (i < 0) return msg.textContent = "Ur not in the list bruv. Tell the organizer.";
     const to = a[(i + 1) % a.length];
     who.textContent = "You got " + to + "!";
-    theirs.textContent = "Wishlist: " + (await db(wishPath(to)) || "wala pa. Check ulit later.");
+    theirs.textContent = "Wishlist: " + (await db(wishPath(to)) || "wala pa. Check again later.");
   } catch (e) { fail(e); }
 };
 save.onclick = async () => {
