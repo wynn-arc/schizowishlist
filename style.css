@@ -1,0 +1,10 @@
+@import url("https://fonts.googleapis.com/css2?family=Patrick+Hand&display=swap");
+:root{color-scheme:light;--bg:#fdfbfb;--ink:#111;--card:#fff;--pink:#f6b8c4}
+body{background:var(--bg);color:var(--ink);font:20px/1.4 "Patrick Hand","Comic Sans MS",cursive}
+h1,h2{font-family:inherit;font-weight:400}
+input,textarea,button,.plain{background:#fff;color:#111;border:3px solid #111;border-radius:255px 18px 225px 18px/18px 225px 18px 255px}
+button{background:var(--pink)}
+button:active{transform:translate(2px,2px)}
+:focus-visible{outline:3px dashed #111;outline-offset:3px}
+#sock{background:none;border:0}
+.meme{display:block;width:100%;max-width:18rem;margin:0 auto;mix-blend-mode:multiply}

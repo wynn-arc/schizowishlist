@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Schizo Wishlist</title>
+<style>
+:root{color-scheme:light dark;--bg:#eef4f1;--ink:#12352b;--card:#fff}
+@media(prefers-color-scheme:dark){:root{--bg:#0f2a22;--ink:#eaf5ef;--card:#183b31}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 system-ui,sans-serif}
+main{max-width:26rem;margin:auto;padding:2rem 1.25rem;text-align:center}
+h1,h2{font-family:Georgia,serif}
+input,textarea,button{width:100%;font:inherit;border-radius:10px;padding:.75rem;margin-bottom:.75rem}
+input,textarea{background:var(--card);color:var(--ink);border:2px solid #7a9c8f}
+button{background:#c4263a;color:#fff;border:0;cursor:pointer}
+.plain{background:var(--card);color:var(--ink)}
+#sock{background:none;width:11rem}
+#sock:hover svg,#sock:focus-visible svg{transform:rotate(-8deg)}
+svg{transition:transform .2s}
+[hidden]{display:none}
+</style>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+<img class="meme" src="meme.jpg" alt="Doodle of a person in glasses holding a drawing tablet">
+<h1>Schizo Wishlist</h1>
+<form id="f">
+<label for="n">Type in your name</label>
+<input id="n" required>
+<label for="p">then a quick password para walang nakawan ng account noh</label>
+<input id="p" type="password" required>
+<button>Gowch</button>
+</form>
+<p id="msg" role="alert">Your account is created when you press Gowch.</p>
+</main>
+<script src="db.js"></script>
+<script>
+f.onsubmit = async e => {
+  e.preventDefault();
+  const name = n.value.trim();
+  if (!okName(name)) return msg.textContent = ". # $ [ ] / Is not allowed";
+  msg.textContent = "Checking…";
+  try {
+    const old = await db("users/" + idOf(name));
+    if (old !== null && old !== p.value) return msg.textContent = "Maliiii. Try again.";
+    if (old === null) await db("users/" + idOf(name), p.value);
+    sessionStorage.setItem("me", name);
+    location.href = "wishlistmain.html";
+  } catch (err) { msg.textContent = err.message; }
+};
+</script>
+</body>
+</html>

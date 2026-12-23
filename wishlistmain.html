@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Choice Wishlist</title>
+<style>
+:root{color-scheme:light dark;--bg:#eef4f1;--ink:#12352b;--card:#fff}
+@media(prefers-color-scheme:dark){:root{--bg:#0f2a22;--ink:#eaf5ef;--card:#183b31}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 system-ui,sans-serif}
+main{max-width:26rem;margin:auto;padding:2rem 1.25rem;text-align:center}
+h1,h2{font-family:Georgia,serif}
+input,textarea,button{width:100%;font:inherit;border-radius:10px;padding:.75rem;margin-bottom:.75rem}
+input,textarea{background:var(--card);color:var(--ink);border:2px solid #7a9c8f}
+button{background:#c4263a;color:#fff;border:0;cursor:pointer}
+.plain{background:var(--card);color:var(--ink)}
+#sock{background:none;width:11rem}
+#sock:hover svg,#sock:focus-visible svg{transform:rotate(-8deg)}
+svg{transition:transform .2s}
+[hidden]{display:none}
+</style>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+<img class="meme" src="meme.jpg" alt="Doodle of a person in glasses holding a drawing tablet">
+<section id="discover">
+<h1>Discover</h1>
+<div id="list"></div>
+<input id="title" placeholder="New exchange name" aria-label="New exchange name">
+<button id="add">Add exchange</button>
+<button class="plain" id="out">Log out</button>
+</section>
+<section id="room" hidden>
+<button class="plain" id="back">Back to Discover</button>
+<h1 id="heading"></h1>
+<div id="admin">
+<label for="names">Names, one per line (same spelling as their login)</label>
+<textarea id="names" rows="7" placeholder="Ana&#10;Ben&#10;Carla"></textarea>
+<button class="plain" id="draw">Save names and randomize</button>
+</div>
+<p>Tap the sock and check who u got!</p>
+<button id="sock" aria-label="Reveal who you got"><svg viewBox="0 0 100 120" aria-hidden="true"><path d="M30 20h40v55q0 12-10 19L42 108q-16 10-27-4t4-25l11-9z" fill="#c4263a"/><rect x="25" y="6" width="50" height="20" rx="7" fill="#fff" stroke="#7a9c8f"/></svg></button>
+<p id="msg" role="status"></p>
+<h2 id="who"></h2>
+<p id="theirs"></p>
+<label for="mine">Your wishlist</label>
+<textarea id="mine" rows="4"></textarea>
+<button id="save">Save wishlist</button>
+</section>
+</main>
+<script src="db.js"></script>
+<script>
+const me = sessionStorage.getItem("me");
+if (!me) location.replace("wishlist.html");
+let cur;
+const fail = e => msg.textContent = e.message;
+const wishPath = name => "wishes/" + cur + "/" + idOf(name);
+
+async function home() {
+  discover.hidden = false; room.hidden = true; list.textContent = "Loading…";
+  try {
+    const all = await db("ex") || {};
+    list.textContent = Object.keys(all).length ? "" : "Wala pang exchange. Gawa ka sa baba.";
+    for (const [id, x] of Object.entries(all)) {
+      const b = document.createElement("button");
+      b.className = "plain"; b.textContent = x.title; b.onclick = () => open_(id);
+      list.append(b);
+    }
+  } catch (e) { list.textContent = e.message; }
+}
+async function open_(id) {
+  cur = id; discover.hidden = true; room.hidden = false;
+  heading.textContent = names.value = who.textContent = theirs.textContent = mine.value = "";
+  admin.hidden = true; save.disabled = true; msg.textContent = "Loading…";
+  try {
+    const [x, wish] = await Promise.all([db("ex/" + id), db(wishPath(me))]);
+    heading.textContent = x.title;
+    admin.hidden = x.owner !== idOf(me);
+    names.value = (x.draw || []).slice().sort().join("\n");
+    mine.value = wish || ""; save.disabled = false;
+    msg.textContent = x.draw ? "" : "Not yet randomized.";
+  } catch (e) { fail(e); }
+}
+add.onclick = async () => {
+  if (!title.value.trim()) return title.focus();
+  const id = Date.now();
+  try {
+    await db("ex/" + id, { title: title.value.trim(), owner: idOf(me) });
+    title.value = ""; open_(id);
+  } catch (e) { fail(e); alert(e.message); }
+};
+draw.onclick = async () => {
+  const a = names.value.split("\n").map(s => s.trim()).filter(Boolean);
+  if (a.length < 3) return msg.textContent = "Add at least 3 names.";
+  if (!a.every(okName) || new Set(a.map(idOf)).size < a.length) return msg.textContent = "Check for doubles or . # $ [ ] / in the names.";
+  try {
+    if (await db("ex/" + cur + "/draw") && !confirm("Draw again? Everyone gets a new name.")) return;
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    await db("ex/" + cur + "/draw", a);
+    names.value = a.slice().sort().join("\n");
+    who.textContent = theirs.textContent = "";
+    msg.textContent = "Done! Everyone can tap their sock now.";
+  } catch (e) { fail(e); }
+};
+sock.onclick = async () => {
+  who.textContent = theirs.textContent = msg.textContent = "";
+  try {
+    const a = await db("ex/" + cur + "/draw");
+    if (!a) return msg.textContent = "Not yet randomized. Wait for the organizer.";
+    const i = a.findIndex(x => idOf(x) === idOf(me));
+    if (i < 0) return msg.textContent = "Wala ang name mo sa list. Tell the organizer.";
+    const to = a[(i + 1) % a.length];
+    who.textContent = "You got " + to + "!";
+    theirs.textContent = "Wishlist: " + (await db(wishPath(to)) || "wala pa. Check ulit later.");
+  } catch (e) { fail(e); }
+};
+save.onclick = async () => {
+  try { await db(wishPath(me), mine.value); msg.textContent = "Wishlist saved!"; }
+  catch (e) { fail(e); }
+};
+back.onclick = home;
+out.onclick = () => { sessionStorage.removeItem("me"); location.href = "wishlist.html"; };
+home();
+</script>
+</body>
+</html>
